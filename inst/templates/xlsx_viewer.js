@@ -1,11 +1,11 @@
-import { XlsxViewer } from "/assets/xlsx.mjs";
+import { XlsxViewer } from "../../assets/xlsx.mjs";
 import { makeFinder, initFind } from "./ox_find.js";
 import { initXlsxMediaCopy } from "./ox_media.js";
-import { threeD } from "/assets/three-d.mjs";
-import { regionMap } from "/assets/region-map.mjs";
-import { chartEx } from "/assets/chart-ex.mjs";
-import { math } from "/assets/math.mjs";
-import { tiff } from "/assets/tiff.mjs";
+import { threeD } from "../../assets/three-d.mjs";
+import { regionMap } from "../../assets/region-map.mjs";
+import { chartEx } from "../../assets/chart-ex.mjs";
+import { math } from "../../assets/math.mjs";
+import { tiff } from "../../assets/tiff.mjs";
 
 // v0.77 migration: select()/selection/onSelectionChange/CellRange were
 // removed upstream (breaking, no aliases kept) in favor of setSelection()/
