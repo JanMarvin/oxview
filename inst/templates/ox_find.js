@@ -38,7 +38,7 @@
 // Cell row/col are 1-based in this model, matching the library's own A1
 // formatter.
 
-import { XlsxWorkbook } from "/assets/xlsx.mjs";
+import { XlsxWorkbook } from "../../assets/xlsx.mjs";
 
 export function cellRef(row, col) {
     let name = "";
