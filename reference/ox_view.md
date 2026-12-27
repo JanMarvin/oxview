@@ -1,9 +1,10 @@
-# Preview an xlsx, docx, or pptx file
+# Preview an xlsx, docx, pptx, or pdf file
 
 Dispatches to [`ox_view_xlsx`](ox_view_xlsx.md),
-[`ox_view_docx`](ox_view_docx.md), or [`ox_view_pptx`](ox_view_pptx.md)
-based on `type` if given, otherwise on `x`'s file extension (or, for an
-openxlsx2 `wbWorkbook` object, always to the xlsx viewer).
+[`ox_view_docx`](ox_view_docx.md), [`ox_view_pptx`](ox_view_pptx.md), or
+[`ox_view_pdf`](ox_view_pdf.md) based on `type` if given, otherwise on
+`x`'s file extension (or, for an openxlsx2 `wbWorkbook` object, always
+to the xlsx viewer).
 
 ## Usage
 
@@ -23,7 +24,7 @@ ox_view(
 
 - x:
 
-  Path or URL to an .xlsx/.xlsm/.docx/.pptx file, or an openxlsx2
+  Path or URL to an .xlsx/.xlsm/.docx/.pptx/.pdf file, or an openxlsx2
   `wbWorkbook` object.
 
 - interactive:
@@ -44,8 +45,8 @@ ox_view(
 
 - type:
 
-  Optionally force the format ("xlsx", "docx", or "pptx") instead of
-  guessing it from `x`'s extension. Useful when `x` is a URL that
+  Optionally force the format ("xlsx", "docx", "pptx", or "pdf") instead
+  of guessing it from `x`'s extension. Useful when `x` is a URL that
   doesn't end in the actual file extension (e.g. a download endpoint
   with an opaque or query-string path).
 
@@ -57,7 +58,8 @@ ox_view(
 
   What to select/open initially - forwarded to the format-specific
   parameter that makes sense: sheet name/1-based index (`sheet`) for
-  xlsx, or a 1-based page/slide number (`page`/`slide`) for docx/pptx.
-  For finer control (e.g. xlsx's separate `cell` parameter), call
-  [`ox_view_xlsx()`](ox_view_xlsx.md)/[`ox_view_docx()`](ox_view_docx.md)/[`ox_view_pptx()`](ox_view_pptx.md)
-  directly instead.
+  xlsx, or a 1-based page/slide number (`page`/`slide`) for
+  docx/pptx/pdf. For finer control (e.g. xlsx's separate `cell`
+  parameter), call
+  [`ox_view_xlsx()`](ox_view_xlsx.md)/[`ox_view_docx()`](ox_view_docx.md)/[`ox_view_pptx()`](ox_view_pptx.md)/
+  [`ox_view_pdf()`](ox_view_pdf.md) directly instead.

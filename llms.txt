@@ -2,8 +2,8 @@
 
 `oxview` is an R package that bundles the
 [office-open-xml-viewer](https://github.com/yukiyokotani/office-open-xml-viewer)
-to provide preview functionality for `.docx`, `.pptx`, and `.xlsx` files
-directly within the RStudio Viewer pane.
+to provide preview functionality for `.docx`, `.pptx`, `.xlsx`, and
+`.pdf` files directly within the RStudio Viewer pane.
 
 ## Installation
 
@@ -65,6 +65,10 @@ This package is licensed under the MIT license and is based on
 [`office-open-xml-viewer`](https://github.com/yukiyokotani/office-open-xml-viewer)
 (by Yuki Yokotani; COPYRIGHT 2026) released under the MIT license.
 
+`.pdf` files are displayed with
+[PDF.js](https://github.com/mozilla/pdf.js) (by the Mozilla Foundation)
+released under the Apache License 2.0.
+
 # Package index
 
 ## All functions
@@ -73,8 +77,9 @@ This package is licensed under the MIT license and is based on
   oxview preview server
 - [`ox_stop_server()`](ox_stop_server.md) : Stop the local oxview
   preview server
-- [`ox_view()`](ox_view.md) : Preview an xlsx, docx, or pptx file
+- [`ox_view()`](ox_view.md) : Preview an xlsx, docx, pptx, or pdf file
 - [`ox_view_docx()`](ox_view_docx.md) : Preview a .docx file
+- [`ox_view_pdf()`](ox_view_pdf.md) : Preview a .pdf file
 - [`ox_view_pptx()`](ox_view_pptx.md) : Preview a .pptx file
 - [`ox_view_xlsx()`](ox_view_xlsx.md) : Preview an .xlsx / .xlsm file or
   openxlsx2 workbook
