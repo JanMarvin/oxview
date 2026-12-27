@@ -2,7 +2,7 @@
 % Please edit documentation in R/view.R
 \name{ox_view}
 \alias{ox_view}
-\title{Preview an xlsx, docx, or pptx file}
+\title{Preview an xlsx, docx, pptx, or pdf file}
 \usage{
 ox_view(
   x,
@@ -15,7 +15,7 @@ ox_view(
 )
 }
 \arguments{
-\item{x}{Path or URL to an .xlsx/.xlsm/.docx/.pptx file, or an
+\item{x}{Path or URL to an .xlsx/.xlsm/.docx/.pptx/.pdf file, or an
 openxlsx2 \code{wbWorkbook} object.}
 
 \item{interactive}{Whether to actually open the viewer. Defaults to
@@ -27,7 +27,7 @@ of the RStudio Viewer pane.}
 \item{debug}{If \code{TRUE}, show the in-viewer debug panel (dump the
 viewer instance, list its methods, call any method with an argument).}
 
-\item{type}{Optionally force the format ("xlsx", "docx", or "pptx")
+\item{type}{Optionally force the format ("xlsx", "docx", "pptx", or "pdf")
 instead of guessing it from \code{x}'s extension. Useful when \code{x}
 is a URL that doesn't end in the actual file extension (e.g. a download
 endpoint with an opaque or query-string path).}
@@ -37,14 +37,14 @@ endpoint with an opaque or query-string path).}
 \item{select}{What to select/open initially - forwarded to the
 format-specific parameter that makes sense: sheet name/1-based index
 (\code{sheet}) for xlsx, or a 1-based page/slide number
-(\code{page}/\code{slide}) for docx/pptx. For finer control (e.g.
+(\code{page}/\code{slide}) for docx/pptx/pdf. For finer control (e.g.
 xlsx's separate \code{cell} parameter), call
-\code{ox_view_xlsx()}/\code{ox_view_docx()}/\code{ox_view_pptx()}
-directly instead.}
+\code{ox_view_xlsx()}/\code{ox_view_docx()}/\code{ox_view_pptx()}/
+\code{ox_view_pdf()} directly instead.}
 }
 \description{
-Dispatches to \code{\link{ox_view_xlsx}}, \code{\link{ox_view_docx}}, or
-\code{\link{ox_view_pptx}} based on \code{type} if given, otherwise on
+Dispatches to \code{\link{ox_view_xlsx}}, \code{\link{ox_view_docx}},
+\code{\link{ox_view_pptx}}, or \code{\link{ox_view_pdf}} based on \code{type} if given, otherwise on
 \code{x}'s file extension (or, for an openxlsx2 \code{wbWorkbook} object,
 always to the xlsx viewer).
 }

@@ -30,3 +30,13 @@ assert(
     system.file("ooxml-dist", package = "oxview"), basename(refs)
   ))
 )
+
+pdfjs_refs <- unlist(regmatches(code, gregexpr("[.][.]/[.][.]/pdfjs/[A-Za-z0-9._-]+[.]mjs", code)))
+
+assert(
+  "every bundled PDF.js file the templates use exists",
+  length(pdfjs_refs) > 0,
+  file.exists(file.path(
+    system.file("pdfjs-dist", package = "oxview"), basename(pdfjs_refs)
+  ))
+)

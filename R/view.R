@@ -165,27 +165,43 @@ ox_view_pptx <- function(x, slide = NULL, zoom = NULL, background = NULL,
            extra_params = list(slide = slide, zoom = zoom, background = background))
 }
 
-#' Preview an xlsx, docx, or pptx file
+#' Preview a .pdf file
 #'
-#' Dispatches to \code{\link{ox_view_xlsx}}, \code{\link{ox_view_docx}}, or
-#' \code{\link{ox_view_pptx}} based on \code{type} if given, otherwise on
+#' Uses the bundled 'PDF.js' library. Character maps and image decoders are not
+#' bundled, so some CJK text and JPEG 2000 images may not be displayed.
+#' Password-protected files are not supported.
+#'
+#' @inheritParams ox_view_docx
+#' @param x Path or URL to an existing .pdf file.
+#' @param zoom Initial zoom as a scale multiplier, e.g. \code{1.5} for 150%.
+#' @export
+ox_view_pdf <- function(x, page = NULL, zoom = NULL, interactive = NA, browser = FALSE) {
+  .ox_view(x, kind = "pdf", template = "pdf_viewer",
+           interactive = interactive, browser = browser,
+           extra_params = list(page = page, zoom = zoom))
+}
+
+#' Preview an xlsx, docx, pptx, or pdf file
+#'
+#' Dispatches to \code{\link{ox_view_xlsx}}, \code{\link{ox_view_docx}},
+#' \code{\link{ox_view_pptx}}, or \code{\link{ox_view_pdf}} based on \code{type} if given, otherwise on
 #' \code{x}'s file extension (or, for an openxlsx2 \code{wbWorkbook} object,
 #' always to the xlsx viewer).
 #'
 #' @inheritParams ox_view_xlsx
-#' @param x Path or URL to an .xlsx/.xlsm/.docx/.pptx file, or an
+#' @param x Path or URL to an .xlsx/.xlsm/.docx/.pptx/.pdf file, or an
 #'   openxlsx2 \code{wbWorkbook} object.
-#' @param type Optionally force the format ("xlsx", "docx", or "pptx")
+#' @param type Optionally force the format ("xlsx", "docx", "pptx", or "pdf")
 #'   instead of guessing it from \code{x}'s extension. Useful when \code{x}
 #'   is a URL that doesn't end in the actual file extension (e.g. a download
 #'   endpoint with an opaque or query-string path).
 #' @param select What to select/open initially - forwarded to the
 #'   format-specific parameter that makes sense: sheet name/1-based index
 #'   (\code{sheet}) for xlsx, or a 1-based page/slide number
-#'   (\code{page}/\code{slide}) for docx/pptx. For finer control (e.g.
+#'   (\code{page}/\code{slide}) for docx/pptx/pdf. For finer control (e.g.
 #'   xlsx's separate \code{cell} parameter), call
-#'   \code{ox_view_xlsx()}/\code{ox_view_docx()}/\code{ox_view_pptx()}
-#'   directly instead.
+#'   \code{ox_view_xlsx()}/\code{ox_view_docx()}/\code{ox_view_pptx()}/
+#'   \code{ox_view_pdf()} directly instead.
 #' @export
 ox_view <- function(x, interactive = NA, browser = FALSE, debug = FALSE, type = NULL,
                      zoom = NULL, select = NULL) {
@@ -206,8 +222,10 @@ ox_view <- function(x, interactive = NA, browser = FALSE, debug = FALSE, type = 
                               interactive = interactive, browser = browser, debug = debug),
          pptx = ox_view_pptx(x, slide = select_int, zoom = zoom,
                               interactive = interactive, browser = browser, debug = debug),
-         stop("Unrecognized file extension '.", ext, "' - expected xlsx, xlsm, docx, or pptx. ",
+         pdf = ox_view_pdf(x, page = select_int, zoom = zoom,
+                            interactive = interactive, browser = browser),
+         stop("Unrecognized file extension '.", ext, "' - expected xlsx, xlsm, docx, pptx, or pdf. ",
               "If `x` doesn't end in its real extension (e.g. a URL with an opaque path), ",
-              "pass `type = \"docx\"` (or \"xlsx\"/\"pptx\") explicitly.", call. = FALSE)
+              "pass `type = \"docx\"` (or \"xlsx\"/\"pptx\"/\"pdf\") explicitly.", call. = FALSE)
   )
 }

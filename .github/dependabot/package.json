@@ -1,9 +1,10 @@
 {
   "name": "oxview-vendored-deps",
   "private": true,
-  "description": "Not a real Node project - this file exists solely so Dependabot has an npm manifest to track the version of @silurus/ooxml vendored into inst/ooxml-dist by inst/prepare_lib.R. Nothing here is installed or run; version bumps here are written automatically by prepare_lib.R.",
+  "description": "Not a real Node project - this file exists solely so Dependabot has an npm manifest to track the version of @silurus/ooxml vendored into inst/ooxml-dist, and of pdfjs-dist in inst/pdfjs-dist, by inst/prepare_lib.R. Nothing here is installed or run; version bumps here are written automatically by prepare_lib.R.",
   "dependencies": {
-    "@silurus/ooxml": "0.91.2"
+    "@silurus/ooxml": "0.91.2",
+    "pdfjs-dist": "5.4.624"
   }
 }
 

@@ -4,6 +4,10 @@
   system.file("ooxml-dist", package = "oxview")
 }
 
+.ox_pdfjs_root <- function() {
+  system.file("pdfjs-dist", package = "oxview")
+}
+
 .ox_template_root <- function() {
   system.file("templates", package = "oxview")
 }
@@ -19,6 +23,7 @@
     xlsm = "application/vnd.ms-excel.sheet.macroEnabled.12",
     docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     pptx = "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    pdf = "application/pdf",
     json = "application/json",
     woff = "font/woff",
     woff2 = "font/woff2",
@@ -106,6 +111,8 @@
       rel <- sub("^/", "", path_info)
       if (startsWith(rel, "assets/")) {
         local_path <- .ox_confine(.ox_asset_root(), sub("^assets/", "", rel))
+      } else if (startsWith(rel, "pdfjs/")) {
+        local_path <- .ox_confine(.ox_pdfjs_root(), sub("^pdfjs/", "", rel))
       } else if (startsWith(rel, "session/")) {
         local_path <- .ox_confine(.ox_env$session_root, sub("^session/", "", rel))
       } else {

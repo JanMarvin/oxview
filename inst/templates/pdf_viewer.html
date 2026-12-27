@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PDF Preview</title>
+    <style>
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: sans-serif; }
+        #toolbar {
+            position: absolute; top: 0; left: 0; right: 0; height: 36px; background: #f0f0f0;
+            border-bottom: 1px solid #ccc; box-sizing: border-box; padding: 4px 8px; z-index: 999;
+            display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap;
+        }
+        #toolbar button {
+            height: 26px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 3px;
+            background: #fff;
+        }
+        #toolbar button:hover { background: #e8e8e8; }
+        #toolbar input { height: 24px; font-size: 12px; box-sizing: border-box; }
+        #page-input { width: 48px; text-align: right; }
+        #search-input { width: 160px; min-width: 60px; }
+        #pdf-scroll { position: absolute; top: 36px; bottom: 0; left: 0; right: 0; overflow: auto; background: #e8e8e8; }
+        .page { position: relative; margin: 10px auto; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+        .page canvas { display: block; width: 100%; height: 100%; }
+        .textLayer {
+            position: absolute; inset: 0; overflow: clip; line-height: 1; transform-origin: 0 0;
+            text-align: initial; forced-color-adjust: none; z-index: 1;
+            --min-font-size: 1;
+            --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+            --min-font-size-inv: calc(1 / var(--min-font-size));
+        }
+        .textLayer span, .textLayer br {
+            color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%;
+        }
+        .textLayer > :not(.markedContent), .textLayer .markedContent span:not(.markedContent) {
+            z-index: 1;
+            --font-height: 0;
+            font-size: calc(var(--text-scale-factor) * var(--font-height));
+            --scale-x: 1;
+            --rotate: 0deg;
+            transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+        }
+        .textLayer .markedContent { display: contents; }
+        .link { position: absolute; z-index: 2; }
+        .link:hover { background: rgba(0, 100, 255, 0.15); }
+        .textLayer span.hit { background: rgba(255, 220, 0, 0.4); }
+        .textLayer span.current { background: rgba(255, 130, 0, 0.5); }
+    </style>
+</head>
+<body>
+    <div id="toolbar">
+        <button id="btn-prev" title="Previous page">&larr;</button>
+        <input type="text" id="page-input" title="Page" />
+        <span id="page-count">/ -</span>
+        <button id="btn-next" title="Next page">&rarr;</button>
+        <span style="width:1px;height:20px;background:#ccc;"></span>
+        <button id="btn-zoom-out" title="Zoom out">&minus;</button>
+        <button id="btn-zoom-in" title="Zoom in">+</button>
+        <button id="btn-fit-width">Fit width</button>
+        <button id="btn-fit-page">Fit page</button>
+        <span id="zoom-indicator" style="color:#666;">100%</span>
+        <span style="flex:1 1 auto;"></span>
+        <span id="status" style="color:#666;">Loading&hellip;</span>
+        <input type="text" id="search-input" placeholder="Find in document..." />
+        <button id="search-prev" title="Previous match">&uarr;</button>
+        <button id="search-next" title="Next match">&darr;</button>
+    </div>
+    <div id="pdf-scroll"></div>
+    <script type="module" src="./viewer.js"></script>
+</body>
+</html>
