@@ -1,13 +1,15 @@
 Package: oxview
 Type: Package
-Title: Local Canvas Preview for xlsx, docx, and pptx Files
+Title: Local Canvas Preview for xlsx, docx, pptx, and pdf Files
 Version: 0.6.19
 Authors@R: c(
   person("Jan Marvin", "Garbuszus", email = "jan.garbuszus@ruhr-uni-bochum.de", role = c("aut", "cre")),
-  person("Yuki", "Yokotani", role = c("cph"), comment = "Author of included ooxml library")
+  person("Yuki", "Yokotani", role = c("cph"), comment = "Author of included ooxml library"),
+  person("Mozilla Foundation", role = c("cph"), comment = "Author of included PDF.js library")
   )
 Description: Renders .xlsx, .docx, and .pptx files using the bundled
-    '@silurus/ooxml' JavaScript/WebAssembly viewer, served locally via
+    '@silurus/ooxml' JavaScript/WebAssembly viewer and .pdf files using the
+    bundled 'PDF.js' library, served locally via
     'httpuv' and shown in the RStudio Viewer pane or default browser.
 License: MIT + file LICENSE
 Encoding: UTF-8

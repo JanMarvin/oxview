@@ -11,7 +11,7 @@
 
 `oxview` is an R package that bundles the
 [office-open-xml-viewer](https://github.com/yukiyokotani/office-open-xml-viewer)
-to provide preview functionality for `.docx`, `.pptx`, and `.xlsx` files
+to provide preview functionality for `.docx`, `.pptx`, `.xlsx`, and `.pdf` files
 directly within the RStudio Viewer pane.
 
 ## Installation
@@ -73,3 +73,5 @@ if (interactive()) {
 This package is licensed under the MIT license and is based on
 [`office-open-xml-viewer`](https://github.com/yukiyokotani/office-open-xml-viewer)
 (by Yuki Yokotani; COPYRIGHT 2026) released under the MIT license.
+
+`.pdf` files are displayed with [PDF.js](https://github.com/mozilla/pdf.js) (by the Mozilla Foundation) released under the Apache License 2.0.

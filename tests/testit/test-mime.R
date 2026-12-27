@@ -8,7 +8,8 @@ assert(
   oxview:::.ox_mime_for_ext("wasm") == "application/wasm",
   oxview:::.ox_mime_for_ext("xlsx") == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   oxview:::.ox_mime_for_ext("docx") == "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  oxview:::.ox_mime_for_ext("pptx") == "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+  oxview:::.ox_mime_for_ext("pptx") == "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  oxview:::.ox_mime_for_ext("pdf") == "application/pdf"
 )
 
 assert(
