@@ -37,7 +37,12 @@
   list(
     payload = payload,
     "content-type" = type,
-    headers = paste0(names(csp), ": ", unlist(csp)),
+    headers = c(
+      paste0(names(csp), ": ", unlist(csp)),
+      "X-Content-Type-Options: nosniff",
+      "Referrer-Policy: no-referrer",
+      "Cache-Control: no-store"
+    ),
     "status code" = status
   )
 }
@@ -46,9 +51,8 @@
   # No network egress beyond this local server: blocks any outbound
   # fetch/XHR/image/font/script/worker request the bundled JS/WASM could
   # attempt, enforced by the browser regardless of what that code contains.
-  # (frame-ancestors/object-src/base-uri deliberately omitted: they're
-  # anti-clickjacking/legacy-plugin hardening, not exfiltration-relevant,
-  # and can interfere with how an IDE's viewer pane embeds the page.)
+  # A frame would not inherit this policy, so there are none. frame-ancestors is
+  # omitted, it can interfere with how an IDE's viewer pane embeds the page.
   list("Content-Security-Policy" = paste(
     "default-src 'self';",
     "script-src 'self' 'wasm-unsafe-eval';",
@@ -57,6 +61,9 @@
     "font-src 'self' data:;",
     "connect-src 'self' blob:;",
     "worker-src 'self' blob:;",
+    "frame-src 'none';",
+    "object-src 'none';",
+    "base-uri 'none';",
     "form-action 'none'"
   ))
 }
@@ -78,7 +85,18 @@
   path_norm
 }
 
-.ox_handler <- function(path, ...) {
+.ox_handler <- function(path, query = NULL, body = NULL, headers = NULL) {
+  ## A web page can point its own host name at 127.0.0.1 (DNS rebinding), the
+  ## request then carries that name. RStudio Server sits behind a proxy
+  if (!is.null(headers) && Sys.getenv("RSTUDIO_PROGRAM_MODE") != "server") {
+    lines <- strsplit(rawToChar(headers), "\n", fixed = TRUE)[[1L]]
+    host <- lines[startsWith(tolower(lines), "host:")]
+    name <- strsplit(trimws(substring(host, 6L)), ":", fixed = TRUE)
+    if (length(name) != 1L || !tolower(name[[1L]][1L]) %in% c("127.0.0.1", "localhost")) {
+      return(.ox_response("Forbidden", "text/plain", 403L))
+    }
+  }
+
   rel <- sub("^/custom/oxview/", "", path)
   local_path <- NULL
   if (startsWith(rel, "assets/")) {
@@ -143,10 +161,9 @@ ox_stop_server <- function() {
 
 .ox_new_session_dir <- function() {
   id <- paste0(
-    format(Sys.time(), "%Y%m%d%H%M%OS6"), "_",
-    paste(sample(c(letters, LETTERS, 0:9), 16, replace = TRUE), collapse = "")
+    format(Sys.time(), "%Y%m%d%H%M%S"), "_",
+    basename(tempfile("")), basename(tempfile(""))
   )
-  id <- gsub("[^A-Za-z0-9_]", "", id)
   dir <- file.path(.ox_env$session_root, "session", id)
   dir.create(dir, recursive = TRUE)
   list(id = id, dir = dir)

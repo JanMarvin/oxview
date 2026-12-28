@@ -1,6 +1,6 @@
 # oxview showcase examples
 
-Three small examples, one per format, demonstrating `oxview` on files built
+Examples demonstrating `oxview`, most of them on files built
 entirely in R rather than requiring you to bring your own.
 
 ## xlsx (openxlsx2 + encharter)
@@ -35,4 +35,16 @@ rmarkdown::render(
   output_file = pptx_out
 )
 oxview::ox_view_pptx(pptx_out)
+```
+
+## webR (Quarto Live)
+
+Runs `oxview` in the browser on several files. Needs
+[Quarto](https://quarto.org) and works on a copy of the folder:
+
+```r
+file.copy(system.file("examples", "live", package = "oxview"), tempdir(), recursive = TRUE)
+setwd(file.path(tempdir(), "live"))
+system("quarto add --no-prompt r-wasm/quarto-live")
+system("quarto render oxview-live.qmd")
 ```

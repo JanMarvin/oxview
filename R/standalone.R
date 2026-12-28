@@ -4,8 +4,8 @@
 ## module names with these URLs.
 .ox_blob_url <- function(path, type) {
   eval_js <- getExportedValue("webr", "eval_js")
-  eval_js(sprintf("URL.createObjectURL(new Blob([Module.FS.readFile('%s')], {type: '%s'}))",
-                  normalizePath(path), type))
+  eval_js(sprintf("URL.createObjectURL(new Blob([Module.FS.readFile(%s)], {type: '%s'}))",
+                  encodeString(normalizePath(path), quote = "'"), type))
 }
 
 .ox_standalone <- function(src_path, kind, template, query = "", to_url = .ox_blob_url) {
@@ -92,24 +92,29 @@
   html <- readLines(file.path(.ox_template_root(), paste0(template, ".html")),
                     warn = FALSE, encoding = "UTF-8")
   html <- paste(html, collapse = "\n")
-  ## only blob and data URLs are listed, the browser blocks any network request
+  ## only blob and data URLs are listed, the browser blocks any network request.
+  ## Inline scripts need the nonce. tempfile() leaves the user's random seed alone
+  nonce <- paste0(basename(tempfile("")), basename(tempfile("")))
   csp <- paste(
     "default-src 'none';",
-    "script-src blob: 'unsafe-inline' 'wasm-unsafe-eval';",
+    paste0("script-src blob: 'nonce-", nonce, "' 'wasm-unsafe-eval';"),
     "style-src 'unsafe-inline';",
     "img-src data: blob:;",
     "font-src data: blob:;",
     "connect-src data: blob:;",
     "worker-src data: blob:;",
+    "frame-src 'none';",
+    "object-src 'none';",
+    "base-uri 'none';",
     "form-action 'none'"
   )
   html <- sub("<head>", paste0("<head>\n<meta http-equiv=\"Content-Security-Policy\" content=\"", csp, "\">"),
               html, fixed = TRUE)
   html <- sub(
     "<script type=\"module\" src=\"./viewer.js\"></script>",
-    paste0("<script>\n", config, "\n</script>\n",
-           "<script type=\"importmap\">\n", import_map, "\n</script>\n",
-           "<script type=\"module\">import \"ox/", template, ".js\";</script>"),
+    paste0("<script nonce=\"", nonce, "\">\n", config, "\n</script>\n",
+           "<script nonce=\"", nonce, "\" type=\"importmap\">\n", import_map, "\n</script>\n",
+           "<script nonce=\"", nonce, "\" type=\"module\">import \"ox/", template, ".js\";</script>"),
     html, fixed = TRUE
   )
 
