@@ -7,6 +7,9 @@ import { chartEx } from "../../assets/chart-ex.mjs";
 import { math } from "../../assets/math.mjs";
 import { tiff } from "../../assets/tiff.mjs";
 
+const config = window.oxConfig || {};
+const pageQuery = config.query ?? window.location.search;
+
 // v0.77 migration: select()/selection/onSelectionChange/CellRange were
 // removed upstream (breaking, no aliases kept) in favor of setSelection()/
 // selectionState/onSelectionStateChange/XlsxSelectionState. We also took
@@ -100,7 +103,7 @@ async function init() {
     new ResizeObserver(repositionBelowTopbar).observe(topbar);
     repositionBelowTopbar();
 
-    const qs = new URLSearchParams(window.location.search);
+    const qs = new URLSearchParams(pageQuery);
 
     loadStatus.textContent = "Loading\u2026";
 
@@ -161,7 +164,7 @@ async function init() {
     });
     container.addEventListener("scroll", () => requestAnimationFrame(() => media.reposition()), true);
 
-    const res = await fetch("./workbook.xlsx");
+    const res = await fetch(config.file ?? "./workbook.xlsx");
     const blob = await res.blob();
     const fileUrl = URL.createObjectURL(blob);
     await xlsx.load(fileUrl);
@@ -365,6 +368,8 @@ async function init() {
         if (find) find.clear();
         xlsx.clearFind();
     }
+
+    document.getElementById("btn-find").addEventListener("click", openSearch);
 
     window.addEventListener("keydown", (ev) => {
         if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "f") {
@@ -588,7 +593,7 @@ async function init() {
     const dbgOutput = document.getElementById("dbg-output");
     const debugToggleBtn = document.getElementById("btn-debug-toggle");
 
-    const debugEnabled = new URLSearchParams(window.location.search).get("debug") === "1";
+    const debugEnabled = new URLSearchParams(pageQuery).get("debug") === "1";
     if (debugEnabled) debugToggleBtn.style.display = "inline-block";
 
     debugToggleBtn.addEventListener("click", () => {

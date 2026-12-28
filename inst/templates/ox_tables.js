@@ -370,6 +370,48 @@ export function tableAtPoint(container, target, slideRuns) {
     return null;
 }
 
+// PDF files carry no table structure, so rows and columns come from the
+// position of the text. A column boundary is a vertical gap which no text in
+// the region crosses, so left and right aligned columns are both found.
+export function pdfGrid(spans, splitsX) {
+    const items = spans.map(el => {
+        const r = el.getBoundingClientRect();
+        return { text: el.textContent, left: r.left, right: r.right, y: r.top + r.height / 2, h: r.height };
+    });
+    if (!items.length) return [];
+
+    const height = items.reduce((a, i) => a + i.h, 0) / items.length;
+
+    let cuts = (splitsX || []).slice().sort((a, b) => a - b);
+    if (!cuts.length) {
+        let end = -Infinity;
+        for (const it of items.slice().sort((a, b) => a.left - b.left)) {
+            if (end > -Infinity && it.left - end > height * 0.5) cuts.push((it.left + end) / 2);
+            end = Math.max(end, it.right);
+        }
+    }
+
+    const rows = [];
+    for (const it of items.slice().sort((a, b) => a.y - b.y)) {
+        const last = rows[rows.length - 1];
+        if (last && it.y - last.y <= height * 0.5) last.items.push(it);
+        else rows.push({ y: it.y, items: [it] });
+    }
+
+    return rows.map(r => {
+        const cells = Array(cuts.length + 1).fill("");
+        const ends = Array(cuts.length + 1).fill(-Infinity);
+        for (const it of r.items.sort((a, b) => a.left - b.left)) {
+            let c = 0;
+            while (c < cuts.length && it.left >= cuts[c]) c++;
+            if (cells[c] !== "" && it.left - ends[c] > height * 0.15) cells[c] += " ";
+            cells[c] += it.text;
+            ends[c] = it.right;
+        }
+        return cells.map(normaliseCell);
+    });
+}
+
 export function regionGrid(container, rect, splitsX) {
     const hit = spansIn(container).filter(el => {
         const r = el.getBoundingClientRect();
@@ -379,6 +421,7 @@ export function regionGrid(container, rect, splitsX) {
     if (!hit.length) return null;
 
     const format = hit[0].dataset.ooxmlSelectionRun;
+    if (format === "pdf") return { format, grid: pdfGrid(hit, splitsX) };
     if (format === "docx") {
         const grids = docxGrids(hit);
         // A region that caught no table cells at all still has text in it;
@@ -569,9 +612,10 @@ export function initTableCopy(container, opts) {
         setStatus("Region marked - click inside it to add a column split");
     });
 
-    // A click inside a live region adds a column split.
+    // A click inside a live region adds a column split, except for the one
+    // which ends a shift-drag.
     container.addEventListener("click", (ev) => {
-        if (!region) return;
+        if (!region || ev.shiftKey) return;
         const r = region.rect;
         if (ev.clientX > r.left && ev.clientX < r.right &&
             ev.clientY > r.top && ev.clientY < r.bottom) {

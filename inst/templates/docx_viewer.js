@@ -5,7 +5,11 @@ import { chartEx } from "../../assets/chart-ex.mjs";
 import { math } from "../../assets/math.mjs";
 import { tiff } from "../../assets/tiff.mjs";
 import { initTableCopy } from "./ox_tables.js";
+import { initOutline } from "./ox_outline.js";
 import { initMediaCopy } from "./ox_media.js";
+
+const config = window.oxConfig || {};
+const pageQuery = config.query ?? window.location.search;
 
 // Using the library's native `enableTextSelection: true` instead of our
 // earlier hand-rolled overlay: the hand-rolled version accumulated a series
@@ -36,17 +40,17 @@ async function init() {
     let targetPage = 0;
     let suppressSyncUntil = 0;
 
-    const qs = new URLSearchParams(window.location.search);
+    const qs = new URLSearchParams(pageQuery);
     const bgParam = qs.get("background");
 
     // Load the headless engine ourselves and hand it to the viewer with
     // fromDocument(): one parse, and it gives us the public model, pageSize()
     // and collectPageRuns() that the copy affordances need. The viewer no
     // longer owns the engine's lifecycle, so we destroy it (see below).
-    const res = await fetch("./workbook.docx");
+    const res = await fetch(config.file ?? "./workbook.docx");
     const blob = await res.blob();
     const fileUrl = URL.createObjectURL(blob);
-    const doc = await DocxDocument.load(fileUrl);
+    const doc = await DocxDocument.load(fileUrl, { math });
     URL.revokeObjectURL(fileUrl);
 
     const viewer = DocxScrollViewer.fromDocument(container, doc, {
@@ -166,6 +170,31 @@ async function init() {
         viewer.scrollToPage(targetPage, { behavior: "smooth" });
     });
 
+    // ---- headings sidebar ----
+
+    const headings = [];
+    doc.document.body.forEach((block, index) => {
+        if (block.type !== "paragraph" || block.outlineLevel == null || block.outlineLevel > 8) return;
+        const title = block.runs.map((run) => run.text || "").join("").trim();
+        if (title === "") return;
+        headings.push({
+            title: ((block.numbering?.text ?? "") + " " + title).trim(),
+            level: block.outlineLevel,
+            go: async () => {
+                for (let page = 0; page < viewer.pageCount; page++) {
+                    const runs = await doc.collectPageRuns(page);
+                    if (!runs.some((run) => run.source.story === "body" && run.source.path[0] === index)) continue;
+                    targetPage = page;
+                    suppressSyncUntil = Date.now() + 700;
+                    pageIndicator.textContent = "Page " + (page + 1) + " / " + viewer.pageCount;
+                    viewer.scrollToPage(page, { behavior: "smooth" });
+                    return;
+                }
+            }
+        });
+    });
+    initOutline(container, headings);
+
     // ---- zoom ----
 
     document.getElementById("btn-zoom-in").addEventListener("click", () => viewer.zoomIn());
@@ -215,6 +244,7 @@ async function init() {
     });
 
     document.getElementById("search-close").addEventListener("click", closeSearch);
+    document.getElementById("btn-find").addEventListener("click", openSearch);
 
     pageJump.addEventListener("keydown", (ev) => {
         if (ev.key !== "Enter") return;
@@ -358,7 +388,7 @@ async function init() {
 
     // debug panel only appears when ox_view_docx(x, debug = TRUE) requested it
     // (passed through as a URL query param, since templates are static files)
-    const debugEnabled = new URLSearchParams(window.location.search).get("debug") === "1";
+    const debugEnabled = new URLSearchParams(pageQuery).get("debug") === "1";
     if (debugEnabled) debugToggleBtn.style.display = "inline-block";
 
     debugToggleBtn.addEventListener("click", () => {

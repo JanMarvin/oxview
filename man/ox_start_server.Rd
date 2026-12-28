@@ -6,7 +6,10 @@
 \usage{
 ox_start_server()
 }
+\value{
+The port of the server, invisibly.
+}
 \description{
-Called automatically by \code{ox_view_*()}. Exposed for advance use, e.g.
-warming up the server before the first preview.
+Registers oxview with the help server which ships with R and starts that
+server if it is not running yet. Called automatically by \code{ox_view_*()}.
 }

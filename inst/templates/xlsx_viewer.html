@@ -39,8 +39,10 @@
             position: absolute; right: 12px; background: #fff; border: 1px solid #ccc;
             border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); padding: 6px; z-index: 998;
             display: none; flex-direction: column; align-items: stretch; gap: 6px; font-size: 12px;
+            max-width: calc(100% - 24px); box-sizing: border-box;
         }
-        #searchbar-row { display: flex; align-items: center; gap: 4px; }
+        #searchbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+        #search-group { display: flex; align-items: center; gap: 4px; }
         #searchbar input { height: 24px; font-size: 12px; box-sizing: border-box; }
         #search-input { width: 160px; }
         #sheet-jump { width: 130px; }
@@ -48,13 +50,13 @@
         #searchbar .sep { width: 1px; height: 20px; background: #ccc; }
         #searchbar label { display: inline-flex; align-items: center; gap: 3px; color: #333; white-space: nowrap; }
         #searchbar input[type="checkbox"] { height: auto; margin: 0; }
-        #find-status { color: #666; min-width: 90px; }
+        #find-status { color: #666; }
         /* Stacked under the controls inside #searchbar rather than floated
            on its own - as a separate absolute box its top had to be computed
            from searchbar.offsetHeight, which is 0 while the bar is hidden,
            so it landed on top of the controls. */
         #find-results {
-            display: none; max-height: 240px; overflow: auto; min-width: 320px;
+            display: none; max-height: 240px; overflow: auto; min-width: min(320px, calc(100vw - 40px));
             border: 1px solid #e2e2e2; border-radius: 3px;
         }
         #find-results .find-note { padding: 5px 8px; color: #555; background: #f7f7f7; border-bottom: 1px solid #eee; }
@@ -68,6 +70,13 @@
             background: #fff; border: 1px solid #ccc; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
             z-index: 997; padding: 6px; box-sizing: border-box; font-family: monospace; font-size: 11px;
         }
+        #toolbar button, #searchbar button { color: #555; }
+        #btn-find {
+            flex: none; width: 26px; height: 24px; padding: 0; cursor: pointer; color: #555;
+            border: 1px solid #ccc; border-radius: 3px; background: #fff;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        #searchbar button { min-width: 26px; padding: 0 4px; border: 1px solid #ccc; border-radius: 3px; background: #fff; display: inline-flex; align-items: center; justify-content: center; }
     </style>
 </head>
 <body>
@@ -75,6 +84,8 @@
         <input type="text" id="ref-box" placeholder="B2" />
         <textarea id="formula-box" readonly placeholder="Click a cell..." rows="1"></textarea>
         <span id="load-status"></span>
+        <button id="btn-find" title="Find (Ctrl+F)" aria-label="Find">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M10.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM9.5 10l4 4"/></svg></button>
         <button id="btn-debug-toggle" title="Toggle debug panel">&#128027;</button>
     </div>
     <div id="debugpanel">
@@ -101,16 +112,21 @@
         <input type="text" id="sheet-jump" placeholder="Jump to sheet..." list="sheet-names" />
         <datalist id="sheet-names"></datalist>
         <span class="sep"></span>
-        <input type="text" id="search-input" placeholder="Find in sheet..." />
-        <button id="search-prev" title="Previous match">&uarr;</button>
-        <button id="search-next" title="Next match">&darr;</button>
+        <span id="search-group">
+            <input type="text" id="search-input" placeholder="Find in sheet..." />
+            <button id="search-prev" title="Previous match" aria-label="Previous match">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button>
+            <button id="search-next" title="Next match" aria-label="Next match">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button>
+        </span>
         <span class="sep"></span>
         <label title="Search every sheet, not just the active one"><input type="checkbox" id="find-all-sheets" />All sheets</label>
         <label title="Search formula text where a cell has one, as Excel's &quot;Look in: Formulas&quot; does"><input type="checkbox" id="find-formulas" />Formulas</label>
         <label title="Match case"><input type="checkbox" id="find-case" />Aa</label>
         <label title="Match entire cell contents"><input type="checkbox" id="find-whole" />Whole cell</label>
         <span id="find-status"></span>
-        <button id="search-close" title="Close">&times;</button>
+        <button id="search-close" title="Close" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
       </div>
       <div id="find-results"></div>
     </div>

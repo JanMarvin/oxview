@@ -50,7 +50,7 @@
 }
 
 .ox_build_session <- function(x, kind, template, allow_workbook = FALSE, debug = FALSE,
-                               extra_params = list()) {
+                               extra_params = list(), as_file = FALSE) {
   src_path <- .ox_resolve_source(x, kind = kind, allow_workbook = allow_workbook)
 
   ox_start_server()
@@ -63,35 +63,75 @@
             file.path(sess$dir, "viewer.js"), overwrite = TRUE)
 
   ## Helper modules the templates import by relative path: ox_tables.js
-  ## (docx/pptx table-to-TSV copy), ox_media.js (chart/image/shape copy) and
-  ## ox_find.js (xlsx Excel-style find). Copied unconditionally - they are
-  ## small, and this keeps the list in one place rather than tied to which
-  ## template was picked.
-  for (helper in c("ox_tables.js", "ox_media.js", "ox_find.js")) {
+  ## (docx/pptx/pdf table-to-TSV copy), ox_media.js (chart/image/shape copy),
+  ## ox_find.js (xlsx Excel-style find) and ox_outline.js (navigation sidebar).
+  ## Copied unconditionally - they are small, and this keeps the list in one
+  ## place rather than tied to which template was picked.
+  for (helper in c("ox_tables.js", "ox_media.js", "ox_find.js", "ox_outline.js")) {
     src <- file.path(.ox_template_root(), helper)
     if (file.exists(src)) file.copy(src, file.path(sess$dir, helper), overwrite = TRUE)
   }
 
-  url <- sprintf("http://127.0.0.1:%d/session/%s/index.html", .ox_env$port, sess$id)
+  url <- sprintf("http://127.0.0.1:%d/custom/oxview/session/%s/index.html", .ox_env$port, sess$id)
   if (isTRUE(debug)) extra_params$debug <- 1
   url <- paste0(url, .ox_query_string(extra_params))
+
+  if (as_file) {
+    for (lib in c("assets", "pdfjs")) {
+      to <- file.path(.ox_env$session_root, lib)
+      if (!dir.exists(to)) {
+        from <- if (lib == "assets") .ox_asset_root() else .ox_pdfjs_root()
+        dir.create(to)
+        file.copy(list.files(from, full.names = TRUE), to, recursive = TRUE)
+      }
+    }
+    writeLines(
+      sprintf("window.oxConfig = {query: \"%s\"};", .ox_query_string(extra_params)),
+      file.path(sess$dir, "config.js")
+    )
+    url <- file.path(sess$dir, "index.html")
+    html <- readLines(url, warn = FALSE, encoding = "UTF-8")
+    csp <- .ox_csp_header()
+    meta <- sprintf("<meta http-equiv=\"Content-Security-Policy\" content=\"%s\">", csp[[1L]])
+    html <- sub("<head>", paste0("<head>\n", meta), html, fixed = TRUE)
+    html <- sub("<script type=\"module\"", "<script src=\"./config.js\"></script>\n<script type=\"module\"", html, fixed = TRUE)
+    writeLines(html, url, useBytes = TRUE)
+  }
 
   list(session = sess, url = url)
 }
 
 .ox_view <- function(x, kind, template, allow_workbook = FALSE, interactive = NA, browser = FALSE,
                       debug = FALSE, extra_params = list()) {
+  if (identical(R.version$os, "emscripten")) {
+    if (isFALSE(interactive)) return(invisible(x))
+    src_path <- .ox_resolve_source(x, kind = kind, allow_workbook = allow_workbook)
+    if (isTRUE(debug)) extra_params$debug <- 1
+    page <- .ox_standalone(src_path, kind = kind, template = template,
+                           query = .ox_query_string(extra_params))
+    viewer_fn <- getOption("viewer")
+    if (is.null(viewer_fn)) return(page)
+    html_file <- tempfile(fileext = ".html")
+    writeLines(page$html, html_file, useBytes = TRUE)
+    viewer_fn(html_file)
+    return(invisible(x))
+  }
+
   if (is.na(interactive)) interactive <- interactive()
   if (!isTRUE(interactive)) {
     warning("will not open file when not interactive", call. = FALSE)
     return(invisible(x))
   }
 
+  viewer_fn <- if (!browser) getOption("viewer") else NULL
+  ## RStudio Desktop asks for httpuv when its viewer is given a local address,
+  ## so there the preview is passed as a file which RStudio serves itself.
+  as_file <- !is.null(viewer_fn) && identical(Sys.getenv("RSTUDIO_PROGRAM_MODE"), "desktop")
+
   built <- .ox_build_session(x, kind = kind, template = template,
                               allow_workbook = allow_workbook, debug = debug,
-                              extra_params = extra_params)
+                              extra_params = extra_params, as_file = as_file)
 
-  viewer_fn <- if (!browser) getOption("viewer") else NULL
   if (!is.null(viewer_fn)) {
     viewer_fn(built$url)
   } else {
@@ -171,6 +211,9 @@ ox_view_pptx <- function(x, slide = NULL, zoom = NULL, background = NULL,
 #' bundled, so some CJK text and JPEG 2000 images may not be displayed.
 #' Password-protected files are not supported.
 #'
+#' To copy a table, hold Shift and drag over it. Clicking inside the marked
+#' region adds column splits by hand.
+#'
 #' @inheritParams ox_view_docx
 #' @param x Path or URL to an existing .pdf file.
 #' @param zoom Initial zoom as a scale multiplier, e.g. \code{1.5} for 150%.
@@ -187,6 +230,13 @@ ox_view_pdf <- function(x, page = NULL, zoom = NULL, interactive = NA, browser =
 #' \code{\link{ox_view_pptx}}, or \code{\link{ox_view_pdf}} based on \code{type} if given, otherwise on
 #' \code{x}'s file extension (or, for an openxlsx2 \code{wbWorkbook} object,
 #' always to the xlsx viewer).
+#'
+#' In 'webR' no local server can run. The preview is then a single HTML page,
+#' which gets the file and the bundled viewer libraries from webR itself, so
+#' nothing is downloaded. It only works as long as that webR session is running.
+#' The page is shown in the viewer set in \code{getOption("viewer")}. Without a
+#' viewer the page is returned and displayed by 'knitr' based tools such as
+#' 'quarto-live', for which the call has to be the visible result of the code.
 #'
 #' @inheritParams ox_view_xlsx
 #' @param x Path or URL to an .xlsx/.xlsm/.docx/.pptx/.pdf file, or an

@@ -48,3 +48,11 @@ Dispatches to \code{\link{ox_view_xlsx}}, \code{\link{ox_view_docx}},
 \code{x}'s file extension (or, for an openxlsx2 \code{wbWorkbook} object,
 always to the xlsx viewer).
 }
+\details{
+In 'webR' no local server can run. The preview is then a single HTML page,
+which gets the file and the bundled viewer libraries from webR itself, so
+nothing is downloaded. It only works as long as that webR session is running.
+The page is shown in the viewer set in \code{getOption("viewer")}. Without a
+viewer the page is returned and displayed by 'knitr' based tools such as
+'quarto-live', for which the call has to be the visible result of the code.
+}

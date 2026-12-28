@@ -1,0 +1,71 @@
+---
+title: "oxview in the browser"
+format: live-html
+engine: knitr
+resources:
+  - files
+webr:
+  packages:
+    - openxlsx2
+    - oxview
+  repos:
+    - https://janmarvin.r-universe.dev
+  resources:
+    - files
+---
+
+<!-- quarto add r-wasm/quarto-live && quarto render oxview-live.qmd -->
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+R runs in your browser. Press "Run Code" to create or load a file and show it below the code.
+
+## A workbook made with openxlsx2
+
+Change the code and run it again to see the result.
+
+```{webr}
+library(openxlsx2)
+library(oxview)
+
+releases <- data.frame(
+  version = c("1.0.0", "2.0.0", "3.0.0", "4.0.0", "4.1.0", "4.2.0", "4.3.0", "4.4.0", "4.5.0"),
+  released = as.Date(c(
+    "2000-02-29", "2004-10-04", "2013-04-03", "2020-04-24", "2021-05-18",
+    "2022-04-22", "2023-04-21", "2024-04-24", "2025-04-11"
+  ))
+)
+
+wb <- wb_workbook()$
+  add_worksheet("releases")$
+  add_data_table(x = releases)$
+  set_col_widths(cols = 1:2, widths = 14)
+
+ox_view(wb)
+```
+
+## Writing R Extensions
+
+Use the search box to find text. To copy a table, hold Shift and drag over it.
+
+```{webr}
+library(oxview)
+
+ox_view("files/R-exts.pdf")
+```
+
+## A document
+
+```{webr}
+library(oxview)
+
+ox_view("files/r-packages.docx")
+```
+
+## A presentation
+
+```{webr}
+library(oxview)
+
+ox_view("files/r-history.pptx")
+```

@@ -31,38 +31,18 @@
   )
 }
 
-.ox_serve_file <- function(local_path) {
-  if (!file.exists(local_path) || dir.exists(local_path)) {
-    return(.ox_plain_response(404L, "Not found"))
-  }
-  ext <- tools::file_ext(local_path)
-  bytes <- readBin(local_path, "raw", file.info(local_path)$size)
+## The help server reads these elements by position, not by name.
+.ox_response <- function(payload, type, status) {
+  csp <- .ox_csp_header()
   list(
-    status = 200L,
-    headers = c(
-      list("Content-Type" = .ox_mime_for_ext(ext)),
-      .ox_csp_header()
-    ),
-    body = bytes
-  )
-}
-
-.ox_plain_response <- function(status, body) {
-  # Every response carries the CSP header, including error responses - the
-  # earlier version only attached it in .ox_serve_file()'s success path,
-  # leaving the 403/404 early-return paths below without it, which defeats
-  # the point of applying it uniformly.
-  list(
-    status = status,
-    headers = c(list("Content-Type" = "text/plain"), .ox_csp_header()),
-    body = body
+    payload = payload,
+    "content-type" = type,
+    headers = paste0(names(csp), ": ", unlist(csp)),
+    "status code" = status
   )
 }
 
 .ox_csp_header <- function() {
-  if (isTRUE(getOption("oxview.disable_csp", FALSE))) {
-    return(list())
-  }
   # No network egress beyond this local server: blocks any outbound
   # fetch/XHR/image/font/script/worker request the bundled JS/WASM could
   # attempt, enforced by the browser regardless of what that code contains.
@@ -76,7 +56,8 @@
     "img-src 'self' data: blob:;",
     "font-src 'self' data:;",
     "connect-src 'self' blob:;",
-    "worker-src 'self' blob:"
+    "worker-src 'self' blob:;",
+    "form-action 'none'"
   ))
 }
 
@@ -97,81 +78,66 @@
   path_norm
 }
 
-.ox_app <- function() {
-  list(
-    call = function(req) {
-      host_header <- req$HTTP_HOST
-      if (is.null(host_header) || !grepl("^(127\\.0\\.0\\.1|localhost)(:[0-9]+)?$", host_header)) {
-        return(.ox_plain_response(403L, "Forbidden"))
-      }
-      path_info <- req$PATH_INFO
-      if (is.null(path_info) || path_info == "" || path_info == "/") {
-        return(.ox_plain_response(404L, "Not found"))
-      }
-      rel <- sub("^/", "", path_info)
-      if (startsWith(rel, "assets/")) {
-        local_path <- .ox_confine(.ox_asset_root(), sub("^assets/", "", rel))
-      } else if (startsWith(rel, "pdfjs/")) {
-        local_path <- .ox_confine(.ox_pdfjs_root(), sub("^pdfjs/", "", rel))
-      } else if (startsWith(rel, "session/")) {
-        local_path <- .ox_confine(.ox_env$session_root, sub("^session/", "", rel))
-      } else {
-        return(.ox_plain_response(404L, "Not found"))
-      }
-      if (is.null(local_path)) {
-        return(.ox_plain_response(403L, "Forbidden"))
-      }
-      .ox_serve_file(local_path)
-    }
+.ox_handler <- function(path, ...) {
+  rel <- sub("^/custom/oxview/", "", path)
+  local_path <- NULL
+  if (startsWith(rel, "assets/")) {
+    local_path <- .ox_confine(.ox_asset_root(), sub("^assets/", "", rel))
+  } else if (startsWith(rel, "pdfjs/")) {
+    local_path <- .ox_confine(.ox_pdfjs_root(), sub("^pdfjs/", "", rel))
+  } else if (startsWith(rel, "session/")) {
+    local_path <- .ox_confine(file.path(.ox_env$session_root, "session"), sub("^session/", "", rel))
+  } else {
+    return(.ox_response("Not found", "text/plain", 404L))
+  }
+  if (is.null(local_path)) {
+    return(.ox_response("Forbidden", "text/plain", 403L))
+  }
+  if (!file.exists(local_path) || dir.exists(local_path)) {
+    return(.ox_response("Not found", "text/plain", 404L))
+  }
+  .ox_response(
+    readBin(local_path, "raw", file.size(local_path)),
+    .ox_mime_for_ext(tools::file_ext(local_path)),
+    200L
   )
 }
 
 #' Start (or reuse) the local oxview preview server
 #'
-#' Called automatically by \code{ox_view_*()}. Exposed for advance use, e.g.
-#' warming up the server before the first preview.
+#' Registers oxview with the help server which ships with R and starts that
+#' server if it is not running yet. Called automatically by \code{ox_view_*()}.
+#' @return The port of the server, invisibly.
 #' @export
 ox_start_server <- function() {
-  if (!is.null(.ox_env$server) && .ox_env$server$isRunning()) {
-    return(invisible(.ox_env$server))
-  }
-  if (!requireNamespace("httpuv", quietly = TRUE)) {
-    stop("Package 'httpuv' is required. Install it with install.packages('httpuv').", call. = FALSE)
+  ## The handler environment is not exported by 'tools', it is the same one
+  ## which R uses for its own dynamic help applications.
+  handlers <- get(".httpd.handlers.env", envir = asNamespace("tools"))
+  handlers[["oxview"]] <- .ox_handler
+
+  if (is.null(.ox_env$session_root) || !dir.exists(.ox_env$session_root)) {
+    .ox_env$session_root <- tempfile("oxview_sessions_")
+    dir.create(.ox_env$session_root, recursive = TRUE)
   }
 
-  .ox_env$session_root <- tempfile("oxview_sessions_")
-  dir.create(.ox_env$session_root, recursive = TRUE)
-
-  server <- NULL
-  port <- NULL
-  for (i in seq_len(10)) {
-    candidate_port <- httpuv::randomPort()
-    server <- tryCatch(
-      httpuv::startServer("127.0.0.1", candidate_port, .ox_app()),
-      error = function(e) NULL
-    )
-    if (!is.null(server)) {
-      port <- candidate_port
-      break
-    }
+  port <- suppressMessages(tools::startDynamicHelp(NA))
+  if (port <= 0L) {
+    stop("Could not start the R help server, which oxview uses for previews.", call. = FALSE)
   }
-  if (is.null(server)) {
-    stop("Could not start local preview server.", call. = FALSE)
-  }
-
-  .ox_env$server <- server
   .ox_env$port <- port
-  invisible(server)
+  invisible(port)
 }
 
-#' Stop the local oxview preview server
+#' Stop serving oxview previews
+#'
+#' Removes oxview from the R help server. The help server itself keeps running.
 #' @export
 ox_stop_server <- function() {
-  if (!is.null(.ox_env$server)) {
-    .ox_env$server$stop()
-    .ox_env$server <- NULL
-    .ox_env$port <- NULL
+  handlers <- get(".httpd.handlers.env", envir = asNamespace("tools"))
+  if (exists("oxview", envir = handlers, inherits = FALSE)) {
+    rm("oxview", envir = handlers)
   }
+  .ox_env$port <- NULL
   invisible(NULL)
 }
 
@@ -181,7 +147,7 @@ ox_stop_server <- function() {
     paste(sample(c(letters, LETTERS, 0:9), 16, replace = TRUE), collapse = "")
   )
   id <- gsub("[^A-Za-z0-9_]", "", id)
-  dir <- file.path(.ox_env$session_root, id)
+  dir <- file.path(.ox_env$session_root, "session", id)
   dir.create(dir, recursive = TRUE)
   list(id = id, dir = dir)
 }

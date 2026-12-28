@@ -24,3 +24,7 @@ Uses the bundled 'PDF.js' library. Character maps and image decoders are not
 bundled, so some CJK text and JPEG 2000 images may not be displayed.
 Password-protected files are not supported.
 }
+\details{
+To copy a table, hold Shift and drag over it. Clicking inside the marked
+region adds column splits by hand.
+}
