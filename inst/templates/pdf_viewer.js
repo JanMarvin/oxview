@@ -1,22 +1,42 @@
 import { getDocument, GlobalWorkerOptions, TextLayer } from "../../pdfjs/pdf.min.mjs";
+import { initTableCopy } from "./ox_tables.js";
+import { initOutline } from "./ox_outline.js";
 
-GlobalWorkerOptions.workerSrc = "../../pdfjs/pdf.worker.min.mjs";
+const config = window.oxConfig || {};
+const pageQuery = config.query ?? window.location.search;
+// a blob worker inherits the Content-Security-Policy of the page, also where
+// the files are not served with one (RStudio Desktop)
+const workerFile = await fetch(config.worker ?? "../../pdfjs/pdf.worker.min.mjs");
+GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([await workerFile.text()], { type: "text/javascript" }));
+
 
 const PX_PER_PT = 96 / 72;
 
 async function init() {
     const container = document.getElementById("pdf-scroll");
-    const pageInput = document.getElementById("page-input");
+    const pageIndicator = document.getElementById("page-indicator");
     const zoomIndicator = document.getElementById("zoom-indicator");
-    const status = document.getElementById("status");
+    const status = document.getElementById("load-status");
+    status.textContent = "Loading\u2026";
+    const findStatus = document.getElementById("find-status");
+    const tableStatus = document.getElementById("table-status");
+    const searchbar = document.getElementById("searchbar");
+    const pageJump = document.getElementById("page-jump");
     const searchInput = document.getElementById("search-input");
-    const qs = new URLSearchParams(window.location.search);
+    const qs = new URLSearchParams(pageQuery);
 
     let doc;
     try {
         doc = await getDocument({
-            url: "./workbook.pdf",
+            url: config.file ?? "./workbook.pdf",
             standardFontDataUrl: "../../pdfjs/standard_fonts/",
+            // webR: every font has its own blob URL
+            StandardFontDataFactory: config.fonts && class {
+                async fetch({ filename }) {
+                    const response = await fetch(config.fonts[filename]);
+                    return new Uint8Array(await response.arrayBuffer());
+                }
+            },
             isEvalSupported: false
         }).promise;
     } catch (e) {
@@ -33,7 +53,6 @@ async function init() {
         container.appendChild(div);
         pages.push({ page, div, visible: false, task: null, textLayer: null });
     }
-    document.getElementById("page-count").textContent = "/ " + doc.numPages;
     status.textContent = "";
 
     let scale = parseFloat(qs.get("zoom")) || 1;
@@ -85,6 +104,9 @@ async function init() {
                 entry.page.getAnnotations(), task.promise, textLayer.render()
             ]);
             if (entry.textLayer !== textLayer) return;
+            textLayer.textDivs.forEach((span) => {
+                if (span.textContent.trim() !== "") span.dataset.ooxmlSelectionRun = "pdf";
+            });
             highlight(entry);
             for (const annotation of annotations) {
                 if (annotation.subtype !== "Link" || (!annotation.url && !annotation.dest)) continue;
@@ -128,7 +150,7 @@ async function init() {
 
     function scrollToPage(index) {
         current = Math.max(0, Math.min(pages.length - 1, index));
-        pageInput.value = current + 1;
+        pageIndicator.textContent = "Page " + (current + 1) + " / " + pages.length;
         container.scrollTop = pages[current].div.offsetTop - 10;
     }
 
@@ -178,7 +200,7 @@ async function init() {
             matches = [];
             matchIndex = -1;
             if (query !== "") {
-                status.textContent = "Searching\u2026";
+                findStatus.textContent = "Searching\u2026";
                 const found = [];
                 for (let p = 0; p < pages.length; p++) {
                     const content = await pages[p].page.getTextContent();
@@ -204,9 +226,9 @@ async function init() {
                 const span = entry.textLayer.textDivs[match.item];
                 if (span) span.scrollIntoView({ block: "center", inline: "nearest" });
             }
-            status.textContent = (matchIndex + 1) + " / " + matches.length;
+            findStatus.textContent = (matchIndex + 1) + " / " + matches.length;
         } else {
-            status.textContent = query === "" ? "" : "No matches";
+            findStatus.textContent = query === "" ? "" : "No matches";
         }
         pages.forEach(highlight);
     }
@@ -215,7 +237,7 @@ async function init() {
         const middle = container.scrollTop + container.clientHeight / 2;
         const index = pages.findIndex((p) => p.div.offsetTop + p.div.offsetHeight >= middle);
         current = index < 0 ? pages.length - 1 : index;
-        if (document.activeElement !== pageInput) pageInput.value = current + 1;
+        pageIndicator.textContent = "Page " + (current + 1) + " / " + pages.length;
     });
 
     document.getElementById("btn-prev").addEventListener("click", () => scrollToPage(current - 1));
@@ -229,18 +251,35 @@ async function init() {
     searchInput.addEventListener("keydown", (ev) => {
         if (ev.key === "Enter") search(ev.shiftKey ? -1 : 1);
     });
-    pageInput.addEventListener("keydown", (ev) => {
+    pageJump.addEventListener("keydown", (ev) => {
         if (ev.key !== "Enter") return;
-        const p = parseInt(pageInput.value, 10);
+        const p = parseInt(pageJump.value, 10);
         if (!isNaN(p)) scrollToPage(p - 1);
     });
 
+    function openSearch() {
+        searchbar.style.display = "flex";
+        searchInput.focus();
+        searchInput.select();
+    }
+    function closeSearch() {
+        searchbar.style.display = "none";
+        searchInput.value = "";
+        findStatus.textContent = "";
+        query = "";
+        matches = [];
+        matchIndex = -1;
+        pages.forEach(highlight);
+    }
+    document.getElementById("btn-find").addEventListener("click", openSearch);
+    document.getElementById("search-close").addEventListener("click", closeSearch);
+
     window.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && searchbar.style.display === "flex") closeSearch();
         if (!ev.metaKey && !ev.ctrlKey) return;
         if (ev.key.toLowerCase() === "f") {
             ev.preventDefault();
-            searchInput.focus();
-            searchInput.select();
+            openSearch();
         } else if (ev.key === "+" || ev.key === "=") {
             ev.preventDefault();
             setScale(scale * 1.2);
@@ -248,6 +287,20 @@ async function init() {
             ev.preventDefault();
             setScale(scale / 1.2);
         }
+    });
+
+    const bookmarks = [];
+    // depth first, so that the list keeps the order of the document
+    const pending = ((await doc.getOutline()) ?? []).map((node) => ({ node, level: 0 }));
+    while (pending.length > 0) {
+        const { node, level } = pending.shift();
+        bookmarks.push({ title: node.title, level, go: () => follow(node.dest) });
+        pending.unshift(...node.items.map((child) => ({ node: child, level: level + 1 })));
+    }
+    initOutline(container, bookmarks);
+
+    initTableCopy(container, {
+        onStatus: (msg) => { tableStatus.textContent = msg; }
     });
 
     setScale(scale);

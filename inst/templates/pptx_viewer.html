@@ -8,43 +8,83 @@
         #toolbar {
             position: absolute; top: 0; left: 0; right: 0; height: 36px; background: #f0f0f0;
             border-bottom: 1px solid #ccc; box-sizing: border-box; padding: 4px 8px; z-index: 999;
-            display: flex; align-items: center; gap: 6px; font-size: 12px;
+            display: flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap;
         }
         #toolbar button {
             height: 26px; font-size: 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 3px;
-            background: #fff;
+            background: #fff; flex: none; min-width: 26px; padding: 0 4px;
+            display: inline-flex; align-items: center; justify-content: center;
         }
         #toolbar button:hover { background: #e8e8e8; }
         #page-indicator { min-width: 70px; text-align: center; color: #333; }
+        #load-status, #table-status, #word-count, #selection-count {
+            min-width: 0; overflow: hidden; text-overflow: ellipsis;
+        }
+        @media (max-width: 480px) {
+            #table-status:not(:empty) {
+                position: absolute; right: 8px; top: 40px; max-width: calc(100% - 16px);
+                background: #fff; border: 1px solid #ccc; border-radius: 3px; padding: 2px 6px;
+            }
+        }
         #pptx-scroll { position: absolute; top: 36px; bottom: 0; left: 0; right: 0; overflow: auto; background: #333; }
         #searchbar {
             position: absolute; top: 40px; right: 12px; background: #fff; border: 1px solid #ccc;
             border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.15); padding: 6px; z-index: 998;
             display: none; align-items: center; gap: 4px; font-size: 12px;
+            flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 24px); box-sizing: border-box;
         }
         #searchbar input { height: 24px; font-size: 12px; box-sizing: border-box; }
         #search-input { width: 160px; }
         #slide-jump { width: 70px; }
         #searchbar button { height: 24px; font-size: 12px; cursor: pointer; }
         #searchbar .sep { width: 1px; height: 20px; background: #ccc; }
+        #toolbar button, #searchbar button { color: #555; }
+        #searchbar button { min-width: 26px; padding: 0 4px; border: 1px solid #ccc; border-radius: 3px; background: #fff; display: inline-flex; align-items: center; justify-content: center; }
+        #outline {
+            display: none; position: absolute; top: 36px; bottom: 0; left: 0; width: 220px; overflow: auto;
+            background: #fafafa; border-right: 1px solid #ccc; box-sizing: border-box; z-index: 997; padding: 4px 0;
+        }
+        #outline button {
+            display: block; width: 100%; box-sizing: border-box; border: 0; background: none; text-align: left;
+            font-size: 12px; line-height: 1.4; padding: 3px 8px; cursor: pointer; color: #333;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        #outline button:hover { background: #eef4fb; }
+        #outline button.active { background: #dbe9f8; }
+        @media (max-width: 480px) {
+            #toolbar { gap: 2px; padding: 4px; }
+            #toolbar button { min-width: 22px; padding: 0 2px; }
+            #toolbar span:not(#page-indicator):not(#table-status) { display: none !important; }
+            #page-indicator { min-width: 0; }
+        }
     </style>
 </head>
 <body>
     <div id="toolbar">
-        <button id="btn-prev" title="Previous slide">&larr;</button>
+        <button id="btn-outline" title="Slides" aria-label="Slides" style="display:none;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2 4h1M5 4h9M2 8h1M5 8h9M2 12h1M5 12h9"/></svg></button>
+        <button id="btn-prev" title="Previous slide" aria-label="Previous slide">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4"/></svg></button>
         <span id="page-indicator">Slide - / -</span>
-        <button id="btn-next" title="Next slide">&rarr;</button>
+        <button id="btn-next" title="Next slide" aria-label="Next slide">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
         <span style="width:1px;height:20px;background:#ccc;"></span>
-        <button id="btn-zoom-out" title="Zoom out">&minus;</button>
-        <button id="btn-zoom-in" title="Zoom in">+</button>
-        <button id="btn-fit-width">Fit width</button>
-        <button id="btn-fit-page">Fit slide</button>
+        <button id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+        <button id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button>
+        <button id="btn-fit-width" title="Fit width" aria-label="Fit width">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 2v12M14.5 2v12M4 8h8M6 6L4 8l2 2M10 6l2 2-2 2"/></svg></button>
+        <button id="btn-fit-page" title="Fit slide" aria-label="Fit slide">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3M5.5 4.5h5v7h-5z"/></svg></button>
         <span id="zoom-indicator" style="color:#666;">100%</span>
+        <button id="btn-find" title="Find (Ctrl+F)" aria-label="Find">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M10.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM9.5 10l4 4"/></svg></button>
         <span style="flex:1 1 auto;"></span>
         <span id="load-status" style="color:#666;"></span>
         <span id="table-status" style="color:#666;"></span>
         <span id="word-count" style="color:#666;"></span>
-        <span id="selection-count" style="color:#666; display:inline-block; min-width:130px; text-align:right;"></span>
+        <span id="selection-count" style="color:#666;"></span>
         <button id="btn-debug-toggle" title="Toggle debug panel" style="margin-left:4px; display:none;">&#128027;</button>
     </div>
     <div id="debugpanel" style="display:none; position:absolute; top:40px; left:12px; right:12px; height:35%;
@@ -61,14 +101,18 @@
         <textarea id="dbg-output" readonly style="width:100%; height:calc(100% - 28px); box-sizing:border-box;
             white-space:pre; overflow:auto;"></textarea>
     </div>
+    <div id="outline"></div>
     <div id="pptx-scroll"></div>
     <div id="searchbar">
         <input type="text" id="slide-jump" placeholder="Slide #" />
         <span class="sep"></span>
         <input type="text" id="search-input" placeholder="Find in presentation..." />
-        <button id="search-prev" title="Previous match">&uarr;</button>
-        <button id="search-next" title="Next match">&darr;</button>
-        <button id="search-close" title="Close">&times;</button>
+        <button id="search-prev" title="Previous match" aria-label="Previous match">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4"/></svg></button>
+        <button id="search-next" title="Next match" aria-label="Next match">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M8 3v10M4 9l4 4 4-4"/></svg></button>
+        <button id="search-close" title="Close" aria-label="Close">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <script type="module" src="./viewer.js"></script>
 </body>

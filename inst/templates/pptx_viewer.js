@@ -5,7 +5,11 @@ import { chartEx } from "../../assets/chart-ex.mjs";
 import { math } from "../../assets/math.mjs";
 import { tiff } from "../../assets/tiff.mjs";
 import { initTableCopy } from "./ox_tables.js";
+import { initOutline } from "./ox_outline.js";
 import { initMediaCopy } from "./ox_media.js";
+
+const config = window.oxConfig || {};
+const pageQuery = config.query ?? window.location.search;
 
 // Ported from the docx viewer: same reasoning applies here (see docx_viewer.js
 // for the full history). Using the library's native `enableTextSelection: true`
@@ -28,16 +32,16 @@ async function init() {
     let targetPage = 0;
     let suppressSyncUntil = 0;
 
-    const qs = new URLSearchParams(window.location.search);
+    const qs = new URLSearchParams(pageQuery);
     const bgParam = qs.get("background");
 
     // Same shape as the docx viewer: load the engine, inject it with
     // fromPresentation(), keep the handle for slideWidth/renderSlide and the
     // element hit-testing the copy buttons need.
-    const res = await fetch("./workbook.pptx");
+    const res = await fetch(config.file ?? "./workbook.pptx");
     const blob = await res.blob();
     const fileUrl = URL.createObjectURL(blob);
-    const pres = await PptxPresentation.load(fileUrl);
+    const pres = await PptxPresentation.load(fileUrl, { math });
     URL.revokeObjectURL(fileUrl);
 
     const viewer = PptxScrollViewer.fromPresentation(container, pres, {
@@ -157,6 +161,31 @@ async function init() {
         viewer.scrollToSlide(targetPage, { behavior: "smooth" });
     });
 
+    // ---- slide title sidebar ----
+
+    // toMarkdown() starts every slide with "# Title (slide 3)"
+    const titles = new Map();
+    for (const line of (await pres.toMarkdown()).split("\n")) {
+        const end = line.lastIndexOf(" (slide ");
+        if (line.startsWith("# ") && end > 0) {
+            titles.set(parseInt(line.slice(end + " (slide ".length), 10), line.slice(2, end));
+        }
+    }
+    const slides = [];
+    for (let slide = 0; slide < viewer.slideCount; slide++) {
+        slides.push({
+            title: (slide + 1) + ". " + (titles.get(slide + 1) ?? "Slide " + (slide + 1)),
+            level: 0,
+            go: () => {
+                targetPage = slide;
+                suppressSyncUntil = Date.now() + 700;
+                pageIndicator.textContent = "Slide " + (slide + 1) + " / " + viewer.slideCount;
+                viewer.scrollToSlide(slide, { behavior: "smooth" });
+            }
+        });
+    }
+    initOutline(container, slides);
+
     // ---- zoom ----
 
     document.getElementById("btn-zoom-in").addEventListener("click", () => viewer.zoomIn());
@@ -202,6 +231,7 @@ async function init() {
     });
 
     document.getElementById("search-close").addEventListener("click", closeSearch);
+    document.getElementById("btn-find").addEventListener("click", openSearch);
 
     slideJump.addEventListener("keydown", (ev) => {
         if (ev.key !== "Enter") return;
@@ -350,7 +380,7 @@ async function init() {
 
     // debug panel only appears when ox_view_pptx(x, debug = TRUE) requested it
     // (passed through as a URL query param, since templates are static files)
-    const debugEnabled = new URLSearchParams(window.location.search).get("debug") === "1";
+    const debugEnabled = new URLSearchParams(pageQuery).get("debug") === "1";
     if (debugEnabled) debugToggleBtn.style.display = "inline-block";
 
     debugToggleBtn.addEventListener("click", () => {

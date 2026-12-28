@@ -9,12 +9,11 @@ Authors@R: c(
   )
 Description: Renders .xlsx, .docx, and .pptx files using the bundled
     '@silurus/ooxml' JavaScript/WebAssembly viewer and .pdf files using the
-    bundled 'PDF.js' library, served locally via
-    'httpuv' and shown in the RStudio Viewer pane or default browser.
+    bundled 'PDF.js' library, served by the R help
+    server and shown in the RStudio Viewer pane or default browser.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Imports:
-    httpuv,
     tools,
     utils
 Suggests:

@@ -2,10 +2,10 @@
 % Please edit documentation in R/server.R
 \name{ox_stop_server}
 \alias{ox_stop_server}
-\title{Stop the local oxview preview server}
+\title{Stop serving oxview previews}
 \usage{
 ox_stop_server()
 }
 \description{
-Stop the local oxview preview server
+Removes oxview from the R help server. The help server itself keeps running.
 }
