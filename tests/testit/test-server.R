@@ -35,8 +35,26 @@ assert(
 
 assert(
   "responses carry a restrictive Content-Security-Policy header",
-  grepl("^Content-Security-Policy: default-src 'self'", resp$headers)
+  any(grepl("^Content-Security-Policy: default-src 'self'", resp$headers))
 )
+
+old_mode <- Sys.getenv("RSTUDIO_PROGRAM_MODE", unset = NA)
+Sys.unsetenv("RSTUDIO_PROGRAM_MODE")
+asset <- "/custom/oxview/assets/index.mjs"
+status <- function(host) {
+  headers <- charToRaw(paste0("Request-Method: GET\nHost: ", host, "\n"))
+  oxview:::.ox_handler(asset, NULL, NULL, headers)[["status code"]]
+}
+assert(
+  "only requests for this machine are answered",
+  status("127.0.0.1:1234") != 403L,
+  status("localhost:9000") != 403L,
+  status("evil.test:1234") == 403L,
+  status("127.0.0.1.evil.test") == 403L
+)
+Sys.setenv(RSTUDIO_PROGRAM_MODE = "server")
+assert("RStudio Server's proxy is let through", status("rstudio.example.org") != 403L)
+if (is.na(old_mode)) Sys.unsetenv("RSTUDIO_PROGRAM_MODE") else Sys.setenv(RSTUDIO_PROGRAM_MODE = old_mode)
 
 oxview::ox_stop_server()
 assert(

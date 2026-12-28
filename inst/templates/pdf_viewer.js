@@ -29,7 +29,7 @@ async function init() {
     try {
         doc = await getDocument({
             url: config.file ?? "./workbook.pdf",
-            standardFontDataUrl: "../../pdfjs/standard_fonts/",
+            standardFontDataUrl: config.fonts ? undefined : "../../pdfjs/standard_fonts/",
             // webR: every font has its own blob URL
             StandardFontDataFactory: config.fonts && class {
                 async fetch({ filename }) {

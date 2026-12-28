@@ -29,6 +29,16 @@ assert(
   !grepl("?debug=1", built$url, fixed = TRUE)
 )
 
+set.seed(1)
+first <- oxview:::.ox_new_session_dir()$id
+draw <- runif(1)
+set.seed(1)
+assert(
+  "the session id neither depends on nor changes the random seed",
+  !identical(sub(".*_", "", oxview:::.ox_new_session_dir()$id), sub(".*_", "", first)),
+  identical(runif(1), draw)
+)
+
 ## extra_params (used by ox_view_docx(x, page=, zoom=, background=) etc.)
 built_extra <- oxview:::.ox_build_session(
   local_tmp, kind = "docx", template = "docx_viewer",

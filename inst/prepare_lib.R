@@ -3,7 +3,7 @@
 # and PDF.js (pdfjs-dist)
 # run from the package root: source("inst/prepare_lib.R")
 
-ooxml_ver <- "0.91.2"
+ooxml_ver <- "0.92.0"
 pdfjs_ver <- "5.4.624"
 
 tarball_url <- sprintf("https://registry.npmjs.org/@silurus/ooxml/-/ooxml-%s.tgz", ooxml_ver)

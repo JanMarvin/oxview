@@ -9,3 +9,8 @@ README.Rmd
 ^\.github$
 ^_pkgdown\.yml$
 .lintr
+^inst/examples/live/\.quarto$
+^inst/examples/live/_extensions$
+^inst/examples/live/files/R-exts\.pdf$
+^inst/examples/live/.*\.html$
+^inst/examples/live/.*_files$

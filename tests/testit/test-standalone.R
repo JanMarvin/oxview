@@ -23,6 +23,8 @@ for (kind in c("xlsx", "docx", "pptx", "pdf")) {
     grepl("type=\"importmap\"", page$html, fixed = TRUE),
     !grepl("./viewer.js", page$html, fixed = TRUE),
     grepl("default-src 'none';", page$html, fixed = TRUE),
+    grepl("frame-src 'none';", page$html, fixed = TRUE),
+    !grepl("script-src[^;]*unsafe-inline", page$html),
     !grepl("https://cdn", page$html, fixed = TRUE)
   )
 }
@@ -30,6 +32,13 @@ for (kind in c("xlsx", "docx", "pptx", "pdf")) {
 assert(
   "no module imports a relative path",
   !any(grepl("(from|import|import[(]) ?[\"'`][.]{1,2}/", seen$code, useBytes = TRUE))
+)
+
+## stands in for webr::eval_js()
+quoted <- encodeString("a'+alert(1)+'\\.xlsx", quote = "'")
+assert(
+  "a file name cannot leave the JavaScript string",
+  identical(quoted, "'a\\'+alert(1)+\\'\\\\.xlsx'")
 )
 
 rm(list = "libs", envir = oxview:::.ox_env)
