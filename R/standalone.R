@@ -118,6 +118,13 @@
     html, fixed = TRUE
   )
 
+  compat <- paste(readLines(file.path(.ox_template_root(), "ox_compat.js"), warn = FALSE), collapse = "\n")
+  html <- sub(
+    "<script src=\"./ox_compat.js\"></script>",
+    paste0("<script nonce=\"", nonce, "\">\n", compat, "\n</script>"),
+    html, fixed = TRUE
+  )
+
   structure(list(html = html), class = "oxview_page")
 }
 

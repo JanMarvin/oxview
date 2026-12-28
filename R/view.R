@@ -64,10 +64,11 @@
 
   ## Helper modules the templates import by relative path: ox_tables.js
   ## (docx/pptx/pdf table-to-TSV copy), ox_media.js (chart/image/shape copy),
-  ## ox_find.js (xlsx Excel-style find) and ox_outline.js (navigation sidebar).
+  ## ox_find.js (xlsx Excel-style find), ox_outline.js (navigation sidebar)
+  ## and ox_compat.js (notice in browsers which are too old).
   ## Copied unconditionally - they are small, and this keeps the list in one
   ## place rather than tied to which template was picked.
-  for (helper in c("ox_tables.js", "ox_media.js", "ox_find.js", "ox_outline.js")) {
+  for (helper in c("ox_compat.js", "ox_tables.js", "ox_media.js", "ox_find.js", "ox_outline.js")) {
     src <- file.path(.ox_template_root(), helper)
     if (file.exists(src)) file.copy(src, file.path(sess$dir, helper), overwrite = TRUE)
   }
