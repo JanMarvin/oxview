@@ -39,6 +39,14 @@ if (interactive()) {
 }
 ```
 
+## webR
+
+`oxview` also works in [webR](https://docs.r-wasm.org/webr/latest/). The
+viewer libraries and the file are handed to the browser by webR itself,
+nothing is downloaded. In tools such as `quarto-live` the
+[`ox_view()`](reference/ox_view.md) call has to be the visible result of
+the code block.
+
 ## Screenshots
 
 ### xlsx
@@ -75,8 +83,7 @@ released under the Apache License 2.0.
 
 - [`ox_start_server()`](ox_start_server.md) : Start (or reuse) the local
   oxview preview server
-- [`ox_stop_server()`](ox_stop_server.md) : Stop the local oxview
-  preview server
+- [`ox_stop_server()`](ox_stop_server.md) : Stop serving oxview previews
 - [`ox_view()`](ox_view.md) : Preview an xlsx, docx, pptx, or pdf file
 - [`ox_view_docx()`](ox_view_docx.md) : Preview a .docx file
 - [`ox_view_pdf()`](ox_view_pdf.md) : Preview a .pdf file

@@ -63,3 +63,13 @@ ox_view(
   parameter), call
   [`ox_view_xlsx()`](ox_view_xlsx.md)/[`ox_view_docx()`](ox_view_docx.md)/[`ox_view_pptx()`](ox_view_pptx.md)/
   [`ox_view_pdf()`](ox_view_pdf.md) directly instead.
+
+## Details
+
+In 'webR' no local server can run. The preview is then a single HTML
+page, which gets the file and the bundled viewer libraries from webR
+itself, so nothing is downloaded. It only works as long as that webR
+session is running. The page is shown in the viewer set in
+`getOption("viewer")`. Without a viewer the page is returned and
+displayed by 'knitr' based tools such as 'quarto-live', for which the
+call has to be the visible result of the code.

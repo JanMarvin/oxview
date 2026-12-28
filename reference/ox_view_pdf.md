@@ -34,3 +34,8 @@ ox_view_pdf(x, page = NULL, zoom = NULL, interactive = NA, browser = FALSE)
 
   If `TRUE`, force opening in the system browser instead of the RStudio
   Viewer pane.
+
+## Details
+
+To copy a table, hold Shift and drag over it. Clicking inside the marked
+region adds column splits by hand.

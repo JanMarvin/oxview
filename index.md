@@ -39,6 +39,14 @@ if (interactive()) {
 }
 ```
 
+## webR
+
+`oxview` also works in [webR](https://docs.r-wasm.org/webr/latest/). The
+viewer libraries and the file are handed to the browser by webR itself,
+nothing is downloaded. In tools such as `quarto-live` the
+[`ox_view()`](reference/ox_view.md) call has to be the visible result of
+the code block.
+
 ## Screenshots
 
 ### xlsx

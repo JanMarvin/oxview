@@ -13,7 +13,7 @@ always to the xlsx viewer)."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">oxview</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.19</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -102,6 +102,15 @@ xlsx's separate <code>cell</code> parameter), call
 <code><a href="ox_view_pdf.html">ox_view_pdf()</a></code> directly instead.</p></dd>
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>In 'webR' no local server can run. The preview is then a single HTML page,
+which gets the file and the bundled viewer libraries from webR itself, so
+nothing is downloaded. It only works as long as that webR session is running.
+The page is shown in the viewer set in <code>getOption("viewer")</code>. Without a
+viewer the page is returned and displayed by 'knitr' based tools such as
+'quarto-live', for which the call has to be the visible result of the code.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

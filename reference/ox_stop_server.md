@@ -1,6 +1,7 @@
-# Stop the local oxview preview server
+# Stop serving oxview previews
 
-Stop the local oxview preview server
+Removes oxview from the R help server. The help server itself keeps
+running.
 
 ## Usage
 
